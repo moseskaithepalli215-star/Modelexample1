@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digit Sketchpad | AI Recognizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1020;--panel:#121a2d;--panel2:#172239;--line:#26344f;--text:#edf3ff;--muted:#9aa9c4;--accent:#70e1c1;--blue:#7ca8ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#172b49 0,transparent 40%),var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;min-height:100vh}
+main{max-width:1120px;margin:auto;padding:38px 22px 56px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:30px}.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,var(--accent),#70aaff);display:grid;place-items:center;color:#091322;font-size:24px;font-weight:800}.eyebrow{font:11px 'DM Mono',monospace;color:var(--accent);letter-spacing:2px;text-transform:uppercase}.brand h1{font-size:20px;margin:3px 0 0}.status{font:12px 'DM Mono',monospace;color:var(--muted);border:1px solid var(--line);padding:9px 12px;border-radius:20px}.status:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px}
+.intro{margin:0 0 26px}.intro h2{font-size:clamp(27px,4vw,40px);letter-spacing:-1.5px;margin:0 0 8px}.intro p{color:var(--muted);margin:0;line-height:1.6}
+.layout{display:grid;grid-template-columns:minmax(300px, .95fr) minmax(340px,1.05fr);gap:20px}.card{background:linear-gradient(160deg,#152139,#10182a);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 18px 55px #0003}.card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.card h3{font-size:15px;margin:0}.hint{font-size:12px;color:var(--muted)}
+.pad-wrap{background:#080d18;border:1px solid #33425d;border-radius:15px;padding:12px;max-width:360px;margin:auto}.pad{display:block;width:100%;aspect-ratio:1;touch-action:none;border-radius:8px;background:#000;cursor:crosshair}
+.tools{display:flex;gap:10px;margin-top:16px}.tools button{flex:1}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:11px;padding:12px 14px;font:700 13px Manrope;cursor:pointer;transition:.15s}.btn:hover{border-color:var(--accent);transform:translateY(-1px)}.btn.primary{background:var(--accent);color:#07151a;border-color:var(--accent)}.tip{text-align:center;color:var(--muted);font-size:12px;margin:14px 0 0}
+.prediction{display:flex;align-items:center;gap:18px;background:#0c1425;border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:20px}.big-digit{font-size:68px;font-weight:800;line-height:1;width:92px;height:92px;display:grid;place-items:center;border-radius:15px;background:#172941;color:var(--accent)}.pred-label{color:var(--muted);font-size:12px}.pred-value{font-size:24px;font-weight:800;margin-top:4px}.confidence{font:12px 'DM Mono',monospace;color:var(--accent);margin-top:4px}
+.bars{display:flex;flex-direction:column;gap:11px}.bar-row{display:grid;grid-template-columns:20px 1fr 54px;align-items:center;gap:10px;font:12px 'DM Mono',monospace}.bar-track{height:10px;background:#26334a;border-radius:10px;overflow:hidden}.bar-fill{height:100%;width:0;background:linear-gradient(90deg,#579bff,var(--accent));border-radius:10px;transition:width .12s}.percent{text-align:right;color:var(--muted)}
+.meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.pill{font:11px 'DM Mono',monospace;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:7px 10px}.note{font-size:12px;line-height:1.6;color:var(--muted);margin:17px 0 0}.note strong{color:#d9e6ff}.footer{color:#74839f;font-size:11px;text-align:center;margin-top:24px}
+@media(max-width:760px){main{padding:24px 14px 40px}.layout{grid-template-columns:1fr}.top{align-items:flex-start}.card{padding:17px}.intro{margin-bottom:20px}.status{font-size:10px}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="brand"><div class="logo">0–9</div><div><div class="eyebrow">Machine learning lab</div><h1>Digit Sketchpad</h1></div></div>
+    <div class="status" id="modelStatus">Loading MLP model</div>
+  </header>
+  <section class="intro">
+    <h2>Draw a digit. See what AI sees.</h2>
+    <p>Sketch any number from 0 to 9 and watch the classifier update its confidence scores in real time.</p>
+  </section>
+  <section class="layout">
+    <div class="card">
+      <div class="card-head"><h3>01 / Drawing canvas</h3><span class="hint">Mouse or touch</span></div>
+      <div class="pad-wrap"><canvas id="drawCanvas" class="pad" width="280" height="280" aria-label="Draw a digit here"></canvas></div>
+      <div class="tools"><button class="btn" id="clearBtn">Clear canvas</button><button class="btn primary" id="sampleBtn">Try a sample</button></div>
+      <p class="tip">Use a thick, centered stroke for best results.</p>
+      <div class="meta"><span class="pill">28 × 28 input</span><span class="pill">784 pixel features</span><span class="pill">10 classes</span></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>02 / Model prediction</h3><span class="hint">Live probabilities</span></div>
+      <div class="prediction"><div class="big-digit" id="predDigit">—</div><div><div class="pred-label">MOST LIKELY DIGIT</div><div class="pred-value" id="predName">Draw to begin</div><div class="confidence" id="confidence">Waiting for input</div></div></div>
+      <div class="card-head"><h3>Class probabilities</h3><span class="hint">0% — 100%</span></div>
+      <div class="bars" id="bars"></div>
+      <p class="note"><strong>How it works:</strong> The canvas is resized to 28 × 28 pixels, normalized to 0–1, then passed through a trained multilayer perceptron (784 → 128 → 10). Softmax converts its outputs into class probabilities.</p>
+    </div>
+  </section>
+  <div class="footer">Digit Sketchpad · Runs locally in your browser · No drawing data is uploaded</div>
+</main>
+<script>
+const canvas=document.getElementById('drawCanvas'), ctx=canvas.getContext('2d');
+const small=document.createElement('canvas'); small.width=28; small.height=28;
+const sctx=small.getContext('2d',{willReadFrequently:true});
+let model=null, drawing=false, hasInk=false, lastPoint=null, inferTimer=null;
+ctx.fillStyle='#000';ctx.fillRect(0,0,280,280);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#fff';ctx.lineWidth=19;
+const bars=document.getElementById('bars');
+for(let i=0;i<10;i++){const row=document.createElement('div');row.className='bar-row';row.innerHTML=`<span>${i}</span><div class="bar-track"><div class="bar-fill" id="bar${i}"></div></div><span class="percent" id="pct${i}">0.0%</span>`;bars.appendChild(row)}
+function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
+canvas.addEventListener('pointerdown',e=>{e.preventDefault();canvas.setPointerCapture(e.pointerId);drawing=true;lastPoint=point(e);ctx.beginPath();ctx.arc(lastPoint.x,lastPoint.y,ctx.lineWidth/2,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();hasInk=true;schedulePredict()});
+canvas.addEventListener('pointermove',e=>{if(!drawing)return;e.preventDefault();const p=point(e);ctx.beginPath();ctx.moveTo(lastPoint.x,lastPoint.y);ctx.lineTo(p.x,p.y);ctx.stroke();lastPoint=p;hasInk=true;schedulePredict()});
+function stop(){drawing=false;lastPoint=null;schedulePredict()}canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);canvas.addEventListener('pointerleave',e=>{if(drawing&&e.buttons===0)stop()});
+function schedulePredict(){clearTimeout(inferTimer);inferTimer=setTimeout(predict,100)}
+function softmax(a){const m=Math.max(...a),ex=a.map(v=>Math.exp(v-m)),sum=ex.reduce((x,y)=>x+y,0);return ex.map(v=>v/sum)}
+function predict(){
+ if(!model||!hasInk)return;
+ sctx.fillStyle='#000';sctx.fillRect(0,0,28,28);sctx.drawImage(canvas,0,0,28,28);
+ const px=sctx.getImageData(0,0,28,28).data;const input=new Float64Array(784);
+ for(let i=0;i<784;i++)input[i]=px[i*4]/255;
+ const hidden=new Float64Array(model.hidden_size);
+ for(let j=0;j<hidden.length;j++){let sum=model.bias1[j];for(let i=0;i<784;i++)sum+=input[i]*model.weights1[i][j];hidden[j]=Math.max(0,sum)}
+ const logits=new Float64Array(10);
+ for(let k=0;k<10;k++){let sum=model.bias2[k];for(let j=0;j<hidden.length;j++)sum+=hidden[j]*model.weights2[j][k];logits[k]=sum}
+ const probs=softmax(Array.from(logits));let best=0;for(let i=1;i<10;i++)if(probs[i]>probs[best])best=i;
+ document.getElementById('predDigit').textContent=best;
+ document.getElementById('predName').textContent='Digit '+best;
+ document.getElementById('confidence').textContent=(probs[best]*100).toFixed(1)+'% confidence';
+ probs.forEach((v,i)=>{document.getElementById('bar'+i).style.width=(v*100)+'%';document.getElementById('pct'+i).textContent=(v*100).toFixed(1)+'%'});
+}
+document.getElementById('clearBtn').addEventListener('click',()=>{ctx.fillStyle='#000';ctx.fillRect(0,0,280,280);hasInk=false;document.getElementById('predDigit').textContent='—';document.getElementById('predName').textContent='Draw to begin';document.getElementById('confidence').textContent='Waiting for input';for(let i=0;i<10;i++){document.getElementById('bar'+i).style.width='0%';document.getElementById('pct'+i).textContent='0.0%'}});
+document.getElementById('sampleBtn').addEventListener('click',()=>{ctx.fillStyle='#000';ctx.fillRect(0,0,280,280);ctx.strokeStyle='#fff';ctx.lineWidth=21;ctx.beginPath();ctx.moveTo(140,45);ctx.lineTo(80,105);ctx.lineTo(80,205);ctx.lineTo(200,205);ctx.lineTo(200,105);ctx.lineTo(140,45);ctx.stroke();hasInk=true;schedulePredict()});
+fetch('assets/model.json').then(r=>{if(!r.ok)throw new Error('Could not load assets/model.json');return r.json()}).then(m=>{model=m;document.getElementById('modelStatus').textContent='MLP model ready';document.getElementById('confidence').textContent='Ready — draw a digit'}).catch(err=>{document.getElementById('modelStatus').textContent='Model failed to load';document.getElementById('confidence').textContent=err.message;console.error(err)});
+</script>
+</body></html>
